@@ -1,8 +1,15 @@
-name: TestFlight Internal Testing
+name: iOS Deploy
 
 on:
   workflow_dispatch:
     inputs:
+      release_type:
+        description: Release channel (internal = TestFlight Internal Only, appstore = TestFlight + App Store)
+        type: choice
+        default: internal
+        options:
+          - internal
+          - appstore
       build_number:
         description: Optional build number override (must exceed existing TestFlight builds)
         type: string
@@ -13,7 +20,7 @@ permissions:
 
 jobs:
   testflight:
-    name: TestFlight Internal Only
+    name: Build and Upload (${{ inputs.release_type || 'internal' }})
     if: github.ref == 'refs/heads/master'
     runs-on: xcode-27
     timeout-minutes: 35
@@ -29,10 +36,12 @@ jobs:
         with:
           python-version: '3.13'
       - name: Prepare Xcode, web UI and configuration
+        env:
+          SENTRY_DSN: ${{ inputs.release_type == 'appstore' && secrets.SENTRY_DSN || '' }}
         run: |
           sudo xcode-select --switch "$DEVELOPER_DIR"
           xcodebuild -version
-          printf 'SENTRY_DSN =\n' > AppConfig.xcconfig
+          printf 'SENTRY_DSN = %s\n' "${SENTRY_DSN:-}" > AppConfig.xcconfig
           bash Scripts/fetch_view.sh
       - name: Test signing preparation
         run: python3 -m unittest discover -s Scripts -p 'test_*signing*.py' -v
@@ -40,6 +49,7 @@ jobs:
         env:
           APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
           BUILD_NUMBER: ${{ inputs.build_number }}
+          RELEASE_TYPE: ${{ inputs.release_type }}
           DISTRIBUTION_P12_BASE64: ${{ secrets.DISTRIBUTION_P12_BASE64 }}
           DISTRIBUTION_P12_PASSWORD: ${{ secrets.DISTRIBUTION_P12_PASSWORD }}
           PROVISIONING_PROFILE_BASE64: ${{ secrets.PROVISIONING_PROFILE_BASE64 }}

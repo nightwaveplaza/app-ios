@@ -11,6 +11,11 @@ for name in APPLE_TEAM_ID DISTRIBUTION_P12_BASE64 DISTRIBUTION_P12_PASSWORD \
 done
 
 export BUILD_NUMBER=${BUILD_NUMBER:-$((1000 + GITHUB_RUN_NUMBER)).${GITHUB_RUN_ATTEMPT}}
+export RELEASE_TYPE=${RELEASE_TYPE:-internal}
+if [[ "$RELEASE_TYPE" != "internal" && "$RELEASE_TYPE" != "appstore" ]]; then
+    echo "Unsupported RELEASE_TYPE: $RELEASE_TYPE (expected internal or appstore)" >&2
+    exit 1
+fi
 export BUNDLE_ID=com.nightwaveplaza.NightwavePlaza
 export SIGNING_DIR
 SIGNING_DIR=$(mktemp -d "$RUNNER_TEMP/plaza-signing.XXXXXX")
@@ -109,7 +114,7 @@ options = {
     "signingStyle": "manual",
     "signingCertificate": "Apple Distribution",
     "provisioningProfiles": {os.environ["BUNDLE_ID"]: os.environ["PROFILE_UUID"]},
-    "testFlightInternalTestingOnly": True,
+    "testFlightInternalTestingOnly": os.environ.get("RELEASE_TYPE", "internal") == "internal",
     "manageAppVersionAndBuildNumber": False,
     "uploadSymbols": True,
 }
@@ -123,4 +128,8 @@ xcodebuild -exportArchive -archivePath build/NightwavePlaza.xcarchive \
     -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
     2>&1 | tee build/upload.log
 
-echo "Uploaded build $BUILD_NUMBER for TestFlight Internal Only; Apple processing is still required."
+if [[ "$RELEASE_TYPE" == "appstore" ]]; then
+    echo "Uploaded build $BUILD_NUMBER to App Store Connect (TestFlight & App Store); Apple processing is still required."
+else
+    echo "Uploaded build $BUILD_NUMBER for TestFlight Internal Only; Apple processing is still required."
+fi
