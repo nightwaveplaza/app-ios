@@ -10,6 +10,14 @@ for name in APPLE_TEAM_ID DISTRIBUTION_P12_BASE64 DISTRIBUTION_P12_PASSWORD \
     fi
 done
 
+ASC_KEY_ID=$(printf '%s' "$ASC_KEY_ID" | tr -d '[:space:]')
+ASC_ISSUER_ID=$(printf '%s' "$ASC_ISSUER_ID" | tr -d '[:space:]')
+if [ -z "$ASC_KEY_ID" ] || [ -z "$ASC_ISSUER_ID" ]; then
+    echo "Missing GitHub testflight environment setting: ASC_KEY_ID or ASC_ISSUER_ID" >&2
+    exit 1
+fi
+export ASC_KEY_ID ASC_ISSUER_ID
+
 export BUILD_NUMBER=${BUILD_NUMBER:-$((1000 + GITHUB_RUN_NUMBER)).${GITHUB_RUN_ATTEMPT}}
 export RELEASE_TYPE=${RELEASE_TYPE:-internal}
 if [[ "$RELEASE_TYPE" != "internal" && "$RELEASE_TYPE" != "appstore" ]]; then
@@ -75,6 +83,10 @@ security list-keychains -d user -s "$KEYCHAIN_PATH" "$HOME/Library/Keychains/log
 mkdir -p build
 security find-identity -v -p codesigning "$KEYCHAIN_PATH" > "$SIGNING_DIR/identities.txt"
 PROFILE_UUID=$(python3 Scripts/validate_signing_profile.py 2> build/signing.log) || {
+    cat build/signing.log >&2
+    exit 1
+}
+python3 Scripts/validate_asc_credentials.py 2>> build/signing.log || {
     cat build/signing.log >&2
     exit 1
 }
