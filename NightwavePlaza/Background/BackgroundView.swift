@@ -237,9 +237,9 @@ class BackgroundView: UIView {
             
             // Safe to flush the layer on the Main thread only after all media queue operations
             // have completed, ensuring no late frames are enqueued after the flush
-            DispatchQueue.main.async {
+            DispatchQueue.main.async { [weak self] in
                 // Skip the flush if a new playback session has already started
-                guard self.activeToken == nil else { return }
+                guard let self, self.activeToken == nil else { return }
                 self.displayLayer.flushAndRemoveImage()
             }
         }
@@ -264,7 +264,24 @@ class BackgroundView: UIView {
     }
 
     deinit {
-        stopPlayback()
+        downloadTask?.cancel()
+        activeToken?.isCancelled = true
+        activeToken = nil
+        displayLink?.invalidate()
+        displayLink = nil
+
+        // Cancel readers on mediaQueue without capturing self (forming weak self in deinit aborts)
+        let readers = [currentReader, nextReader].compactMap { $0 }
+        currentReader = nil
+        nextReader = nil
+        currentOutput = nil
+        nextOutput = nil
+
+        if !readers.isEmpty {
+            mediaQueue.async {
+                readers.forEach { $0.cancelReading() }
+            }
+        }
     }
     
     // MARK: - Helpers
