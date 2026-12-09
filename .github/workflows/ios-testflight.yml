@@ -14,13 +14,20 @@ on:
         description: Optional build number override (must exceed existing TestFlight builds)
         type: string
         default: ''
+      view_env:
+        description: Web UI bundle (prod = release manifest, dev = snapshot)
+        type: choice
+        default: prod
+        options:
+          - prod
+          - dev
 
 permissions:
   contents: read
 
 jobs:
   testflight:
-    name: Build and Upload (${{ inputs.release_type || 'internal' }})
+    name: Build and Upload (${{ inputs.release_type || 'internal' }}, ${{ inputs.view_env || 'prod' }})
     if: github.ref == 'refs/heads/master'
     runs-on: xcode-27
     timeout-minutes: 35
@@ -37,12 +44,18 @@ jobs:
           python-version: '3.13'
       - name: Prepare Xcode, web UI and configuration
         env:
+          RELEASE_TYPE: ${{ inputs.release_type || 'internal' }}
           SENTRY_DSN: ${{ inputs.release_type == 'appstore' && secrets.SENTRY_DSN || '' }}
+          VIEW_ENV: ${{ inputs.view_env || 'prod' }}
         run: |
+          if [ "$RELEASE_TYPE" = "appstore" ] && [ "$VIEW_ENV" = "dev" ]; then
+            echo "Refusing to upload dev web bundle to appstore channel" >&2
+            exit 1
+          fi
           sudo xcode-select --switch "$DEVELOPER_DIR"
           xcodebuild -version
           printf 'SENTRY_DSN = %s\n' "${SENTRY_DSN:-}" > AppConfig.xcconfig
-          bash Scripts/fetch_view.sh
+          bash Scripts/fetch_view.sh "$VIEW_ENV"
       - name: Test signing preparation
         run: python3 -m unittest discover -s Scripts -p 'test_*signing*.py' -v
       - name: Sign, archive, and upload
