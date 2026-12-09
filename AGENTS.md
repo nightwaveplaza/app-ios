@@ -45,3 +45,12 @@ ID3 tags embedded in the HLS stream (`AVPlayerItemMetadataOutput`) trigger song 
 ### Settings & Localization
 - **Settings:** `Settings` enum of `@AppPreference` (`UserDefaults` wrapper in `Preferences/`) properties — auth token, theme color, fullscreen, low-quality audio, language. Theme color and fullscreen also update status-bar appearance in `MainViewController`.
 - **Localization:** `Localizable.xcstrings` + `LanguageManager` / `String+Localized` in `Utils/`; language is switchable at runtime from the web UI.
+
+## Code Style
+
+### Comments
+- Explain **why**, not **what** — document workarounds, edge cases, and non-obvious constraints, never self-explanatory code.
+- Describe the code as it works now (e.g., `// Done this way because...`), never the edit history or diff (`// Changed A to B...`).
+- Never leave commented-out dead code in the codebase.
+- Write brief, plain English comments without flowery language.
+- Start comments with a capital letter and omit trailing periods on single-sentence comments.
