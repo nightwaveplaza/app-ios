@@ -1,10 +1,8 @@
-# Nightwave Plaza for iOS
+# 🌃 [Nightwave Plaza](https://plaza.one) iOS App
 
-iOS client for [Nightwave Plaza](https://plaza.one), a 24/7 vaporwave radio.
+iOS client for **Nightwave Plaza**, an ad-free 24/7 vaporwave radio station.
 
 [![App Store](https://img.shields.io/itunes/v/1532678227.svg?label=App%20Store&logo=apple&style=flat-square)](https://apps.apple.com/us/app/nightwave-plaza/id1532678227)
-
-A WKWebView displays the mobile web UI from plaza.one. Swift handles audio playback, lock screen controls, metadata, and video backgrounds.
 
 ## Requirements
 
