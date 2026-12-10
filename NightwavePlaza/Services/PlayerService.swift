@@ -153,15 +153,23 @@ class PlayerService: NSObject {
             .store(in: &cancellables)
     }
     
+    // The info read back from the center holds the position from the previous write,
+    // not the one shown at the moment, so it is recalculated before every write,
+    // otherwise a paused track rolls back to where playback was started
+    @MainActor
+    private func nowPlayingInfoWithCurrentPosition() -> [String: Any]? {
+        guard var nowPlayingInfo = MPNowPlayingInfoCenter.default().nowPlayingInfo else { return nil }
+
+        if let startTime = songEstimatedStartTime {
+            nowPlayingInfo[MPNowPlayingInfoPropertyElapsedPlaybackTime] = Date().timeIntervalSince1970 - startTime
+        }
+
+        return nowPlayingInfo
+    }
+
     @MainActor
     private func syncLockscreenPosition(rate: Double) {
-        guard var nowPlayingInfo = MPNowPlayingInfoCenter.default().nowPlayingInfo else { return }
-        
-        // Adjust the lockscreen progress bar to compensate for the time spent on pause
-        if rate > 0, let startTime = self.songEstimatedStartTime {
-            let actualPosition = Date().timeIntervalSince1970 - startTime
-            nowPlayingInfo[MPNowPlayingInfoPropertyElapsedPlaybackTime] = actualPosition
-        }
+        guard var nowPlayingInfo = nowPlayingInfoWithCurrentPosition() else { return }
         
         nowPlayingInfo[MPNowPlayingInfoPropertyPlaybackRate] = rate
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nowPlayingInfo
@@ -251,7 +259,7 @@ class PlayerService: NSObject {
                         
                         await MainActor.run {
                             // Re-fetch the dictionary to avoid overwriting positional updates that might have happened during download
-                            var updatedInfo = MPNowPlayingInfoCenter.default().nowPlayingInfo ?? [String: Any]()
+                            var updatedInfo = self.nowPlayingInfoWithCurrentPosition() ?? [String: Any]()
                             updatedInfo[MPMediaItemPropertyArtwork] = artwork
                             MPNowPlayingInfoCenter.default().nowPlayingInfo = updatedInfo
                         }
