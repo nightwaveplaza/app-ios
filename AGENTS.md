@@ -4,7 +4,13 @@ Guidance for AI coding agents working in the **Nightwave Plaza** iOS repository.
 
 ## Git & Commit Rules
 
-Never mention AI assistance in commit messages and never add `Co-Authored-By` trailers. Do not commit or push anything unless explicitly asked.
+- Follow the Conventional Commits specification: `<type>(<optional-scope>): <imperative summary>`.
+- Allowed types: `feat`, `fix`, `refactor`, `perf`, `docs`, `test`, `build`, `ci`, `chore`.
+- Keep the subject line under 72 characters, lowercase after the colon, no trailing period.
+- Add a concise bullet-point body explaining *why* the change was made when the diff is non-trivial.
+- Split unrelated changes into separate atomic commits instead of one large commit.
+- Never mention AI assistance in commit messages and never add `Co-Authored-By` trailers.
+- Do not commit or push anything unless explicitly asked.
 
 ## Overview
 
