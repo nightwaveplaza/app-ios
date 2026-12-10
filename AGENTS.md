@@ -16,7 +16,7 @@ Nightwave Plaza — iOS client for the online radio at https://plaza.one. It is 
   `xcodebuild -project NightwavePlaza.xcodeproj -scheme NightwavePlaza -destination 'generic/platform=iOS Simulator' build`
   *(or target a specific available simulator via `-destination 'platform=iOS Simulator,name=iPhone 16'`)*
 - **Fetch/refresh embedded web UI:**
-  `Scripts/fetch_view.sh` (prod: downloads latest release from `https://akai.plaza.one/app-view/manifest-ios.json` with sha256 verification) or `Scripts/fetch_view.sh dev` (dev snapshot bundle). Requires `jq`. The script wipes `WebApp/` before unpacking.
+  `Scripts/fetch_view.sh` (prod: latest release from `https://assets.plaza.one/app/manifest-ios.json`; dev: latest snapshot via `https://assets.plaza.one/app/dev-manifest.json`; both sha256-verified). Requires `jq`. The script wipes `WebApp/` before unpacking.
 
 - **Dependencies:** Swift Package Manager only (`Sentry`, `Swifter`). The `Pods/` directory is a legacy leftover — there is no `Podfile`; do not use or resurrect CocoaPods.
 - **Config:** `AppConfig.xcconfig` is gitignored (holds `SENTRY_DSN`, injected into `Info.plist`; Sentry is skipped at runtime if absent). The build expects this file to exist locally.
